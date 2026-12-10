@@ -6,7 +6,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 from contextlib import suppress
-from typing import IO, NoReturn
+from typing import NoReturn, Protocol
 
 from . import __version__
 from ._cli_cmds import run
@@ -30,6 +30,10 @@ _FILTER_HELP = "keep records where KEY equals VALUE, or where KEY is present (re
 _SELECT_HELP = "comma-separated keys to keep, written in this order"
 
 
+class _Writer(Protocol):
+    def write(self, text: str, /) -> object: ...
+
+
 class _Parser(argparse.ArgumentParser):
     """An argument parser that reports usage errors with exit status 1."""
 
@@ -38,7 +42,7 @@ class _Parser(argparse.ArgumentParser):
         diagnostic(f"{self.prog}: invalid arguments; use --help for usage\n")
         self.exit(1)
 
-    def _print_message(self, message: str | None, file: IO[str] | None = None) -> None:
+    def _print_message(self, message: str | None, file: _Writer | None = None) -> None:
         if not message:
             return
         if file is not None and file is sys.stderr:
