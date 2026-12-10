@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 - Streaming readers reject invalid options before consuming records; a non-text record
   reports its line number. Callers can round-trip syntax exceptions through pickle.
 - Encoding errors shorten long key names rather than printing an entire input field.
+- The CLI keeps stdout and stderr separate and distinguishes a closed reader from
+  other write errors. Argument errors and JSON parser limits report short diagnostics.
 - The repository includes an opt-in comparison against pinned go-logfmt decoder vectors.
 - The source archive includes the guide and changelog; test fixtures stay in the repository.
 

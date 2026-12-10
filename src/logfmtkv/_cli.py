@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import argparse
-import errno
-import os
 import sys
 from collections.abc import Sequence
-from typing import NoReturn
+from contextlib import suppress
+from typing import IO, NoReturn
 
 from . import __version__
 from ._cli_cmds import run
 from ._cli_filters import CliError
+from ._cli_io import OutputError, diagnostic, output
 
 _EPILOG = """\
 examples:
@@ -34,8 +34,17 @@ class _Parser(argparse.ArgumentParser):
     """An argument parser that reports usage errors with exit status 1."""
 
     def error(self, message: str) -> NoReturn:
-        self.print_usage(sys.stderr)
-        self.exit(1, f"{self.prog}: error: {message}\n")
+        diagnostic(self.format_usage())
+        diagnostic(f"{self.prog}: invalid arguments; use --help for usage\n")
+        self.exit(1)
+
+    def _print_message(self, message: str | None, file: IO[str] | None = None) -> None:
+        if not message:
+            return
+        if file is not None and file is sys.stderr:
+            diagnostic(message)
+        else:
+            output(message, flush=True)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -94,27 +103,24 @@ def _add_filters(command: argparse.ArgumentParser) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line tool and return its exit status."""
-    args = build_parser().parse_args(argv)
     try:
+        args = build_parser().parse_args(argv)
         return run(args)
     except CliError as exc:
-        print(f"logfmtkv: {exc}", file=sys.stderr)
+        with suppress(OutputError):
+            output(flush=True)
+        diagnostic(f"logfmtkv: {exc}\n")
         return 1
-    except OSError as exc:
-        # The reader went away (``| head``): POSIX raises EPIPE, Windows EINVAL.
-        if not isinstance(exc, BrokenPipeError) and exc.errno != errno.EINVAL:
-            raise
-        _silence_stdout()
-        return 0
-
-
-def _silence_stdout() -> None:
-    """Point stdout at the null device so the exit-time flush cannot fail again."""
-    try:
-        devnull = os.open(os.devnull, os.O_WRONLY)
-        os.dup2(devnull, sys.stdout.fileno())
-    except (OSError, ValueError, AttributeError):
-        pass
+    except OutputError as exc:
+        if exc.reader_closed:
+            return 0
+        diagnostic("logfmtkv: cannot write to standard output\n")
+        return 1
+    except OSError:
+        with suppress(OutputError):
+            output(flush=True)
+        diagnostic("logfmtkv: cannot read input\n")
+        return 1
 
 
 if __name__ == "__main__":  # pragma: no cover

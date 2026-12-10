@@ -55,7 +55,8 @@ refused with an error), one record per line. `--where` is repeatable and all fil
 must match; `KEY` alone matches when the key is present, and `KEY=VALUE` compares the
 value's text (a JSON boolean as `true` or `false`). `fmt` drops a pair whose key has no
 writable character unless `--strict` is given. Errors go to standard error with exit
-status 1, and output cut short by the reader (`| head`) ends quietly.
+status 1. When the stdout reader closes early (for example, `| head`), the command
+ends quietly with status 0. Other stdout failures report an error and exit with status 1.
 
 ## Why
 
