@@ -39,8 +39,9 @@ parse_multi("tag=a tag=b")
 ### Streaming large files
 
 `iter_records` and `iter_pairs` take any iterable of lines (an open file, `sys.stdin`, a
-list) or one string holding the whole text. They are lazy, so memory stays flat, and
-they strip `\n` and `\r\n`. Records are split on `\n` only.
+list) or one string holding the whole text. For an iterable, records are consumed one at a time. A string is split into a list
+of lines first. To avoid a second copy of a large input, pass the open file rather than
+its full text. Both readers strip line endings and split text on `\n` only.
 
 ```python
 from logfmtkv import iter_records
@@ -53,12 +54,13 @@ with open("app.log", encoding="utf-8", newline="\n") as handle:
 
 Every reader is lenient by default and takes `strict=True`.
 
-- **Lenient** never raises. It reads past malformed pairs, keeps `=` and `"` found inside
+- **Lenient** skips syntax errors in text. Invalid argument types and duplicate-key
+  policies can still raise. It reads past malformed pairs, keeps `=` and `"` found inside
   bare values, accepts slog's quoted keys and the Go `strconv.Quote` escapes that logrus
   and slog write (`\a \v \xHH \UXXXXXXXX`), keeps an unknown escape verbatim and lets an
   unterminated quote run to the end of the line. A pair with no key (`=value`) or an
   empty key (`""=v`) is skipped.
-- **Strict** accepts and rejects exactly what go-logfmt does, with the same messages:
+- **Strict** rejects malformed pairs and reports the position of the error:
 
 ```python
 from logfmtkv import LogfmtSyntaxError, parse
@@ -82,8 +84,7 @@ does.
 
 ### Writing
 
-`serialize(mapping)` and `serialize_pairs(pairs)` write the canonical form, which is
-byte-for-byte what go-logfmt writes for the same string pairs:
+`serialize(mapping)` and `serialize_pairs(pairs)` write the canonical form:
 
 - a value is quoted only when it contains a character at or below space, `=`, `"`, DEL
   or U+FFFD, or is the literal text `null`;
