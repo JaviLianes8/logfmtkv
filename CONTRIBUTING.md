@@ -22,7 +22,11 @@ Open an issue first if the change is large or shifts the public API.
 
 ## Compare with go-logfmt
 
-The ordinary test suite uses hand-written inputs and needs neither Go nor internet access.
+The core parser tests use hand-written inputs and need neither Go nor network access
+once the test dependencies are installed. The installed CLI tests build a wheel in
+a fresh environment, so pip must be able to find Hatchling and its dependencies.
+To run those tests offline, set `PIP_NO_INDEX=1` and point `PIP_FIND_LINKS` to a
+local directory containing the build dependency wheels.
 To compare decoded pairs against go-logfmt v0.6.1, install this package in a development
 environment and run the following from the repository root:
 
