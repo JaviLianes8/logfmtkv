@@ -9,7 +9,7 @@ time="2026-01-05T08:00:00+01:00" level=warning msg="The baker's queue grew fast!
 ```
 
 - A key is any run of characters above space (U+0020) other than `=` and `"`.
-- A value is either bare (no whitespace, `=` or `"`) or double-quoted.
+- A value is either bare (no characters at or below U+0020, `=` or `"`) or double-quoted.
 - `key=` is an empty value; `key` alone is a bare key (a flag).
 - Any character at or below space separates pairs: spaces, tabs, control bytes.
 

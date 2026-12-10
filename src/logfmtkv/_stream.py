@@ -15,9 +15,10 @@ def iter_pairs(
     """Yield the ordered pairs of every record in a stream of lines, lazily.
 
     ``lines`` is any iterable of lines (an open text file, ``sys.stdin``, a list) or a
-    single string holding the whole text, which is split on ``\\n``. A trailing ``\\n``
+    single string holding the whole text, which is split into a list on ``\\n``. A trailing ``\\n``
     or ``\\r\\n`` is removed from each line. Records are split on ``\\n`` only, never on
-    other Unicode line separators, matching go-logfmt.
+    other Unicode line separators, matching go-logfmt. For an iterable of lines, the
+    parser holds one record at a time; the size of that record still matters.
 
     Args:
         lines: The input lines.
@@ -47,7 +48,8 @@ def iter_records(
 
     Each line is read like :func:`parse` (bare key -> ``True``) under the given
     ``duplicates`` policy; ``lines`` and ``skip_blank`` work as in :func:`iter_pairs`.
-    Memory use stays flat however large the input is.
+    For an iterable, the parser uses memory for one record at a time. Passing a whole
+    string also makes a list of its lines before parsing.
 
     Raises:
         LogfmtSyntaxError: In strict mode or with ``duplicates="error"``, with
