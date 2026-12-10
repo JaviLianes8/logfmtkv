@@ -1,5 +1,7 @@
 # logfmtkv
 
+[![Lianes8 Certified](https://lianes8studio.com/certified/lianes8-certified-badge.svg)](https://lianes8studio.com/certified)
+
 Typed, zero-dependency logfmt codec: parse and serialize key=value log lines in both
 directions, with a strict mode, streaming over large
 files and a command line tool.
