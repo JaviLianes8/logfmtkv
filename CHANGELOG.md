@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+- The parser, pair-preserving writer, streaming readers and exception hierarchy are stable.
+- Streaming readers reject invalid options before consuming records; a non-text record
+  reports its line number. Callers can round-trip syntax exceptions through pickle.
+- Encoding errors shorten long key names rather than printing an entire input field.
+- The source archive includes the guide and changelog; test fixtures stay in the repository.
+
 ## [0.2.1]
 
 ### Changed
