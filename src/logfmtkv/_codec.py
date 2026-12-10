@@ -47,7 +47,7 @@ def parse(
 
     Raises:
         LogfmtSyntaxError: In strict mode on malformed input, or on a repeated key
-            with ``duplicates="error"``. Lenient parsing of any string never raises.
+            with ``duplicates="error"``, even in lenient mode.
         TypeError: ``line`` is not a ``str``.
         ValueError: ``duplicates`` is not one of the three policies.
 
@@ -121,8 +121,10 @@ def serialize(mapping: Mapping[str, object], *, strict: bool = False) -> str:
 def serialize_pairs(pairs: Iterable[tuple[str, object]], *, strict: bool = False) -> str:
     """Serialize ordered ``(key, value)`` pairs, repeated keys included.
 
-    Values follow the same rules as :func:`serialize`, so the output of
-    :func:`parse_pairs` (where a bare key has ``None``) writes back unchanged.
+    Values follow the rules of :func:`serialize`. Pairs with valid keys and encodable
+    values preserve their order and repetitions. A bare key from :func:`parse_pairs`
+    has ``None`` and stays bare; spacing and syntax repaired by lenient parsing need
+    not match the original text.
 
     Raises:
         LogfmtEncodeError: As for :func:`serialize`.

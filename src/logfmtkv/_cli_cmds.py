@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
@@ -15,7 +16,7 @@ from ._cli_io import diagnostic, output
 from ._codec import Duplicates, entries_to_dict, serialize_pairs
 from ._coerce import coerce
 from ._encode import encode_key
-from ._errors import LogfmtEncodeError, LogfmtSyntaxError
+from ._errors import LogfmtEncodeError, LogfmtSyntaxError, describe
 from ._scan import Entry, is_blank, scan
 
 
@@ -27,7 +28,7 @@ def run(args: argparse.Namespace) -> int:
     if not check:
         output(configure=True)
     with _open(args.file) as stream:
-        name = "<stdin>" if args.file == "-" else args.file
+        name = _input_label(args.file)
         lines = _numbered(stream)
         if check:
             return _check(lines, name)
@@ -139,6 +140,12 @@ def _writable(key: str) -> bool:
     return True
 
 
+def _input_label(path: str) -> str:
+    if path == "-":
+        return "<stdin>"
+    return path if len(path) <= 240 and path.isprintable() else describe(path)
+
+
 @contextmanager
 def _open(path: str) -> Iterator[IO[str]]:
     if path == "-":
@@ -151,8 +158,9 @@ def _open(path: str) -> Iterator[IO[str]]:
         # Opened outside ``with`` so only the open itself maps OSError to CliError.
         raw = open(path, "rb")  # noqa: SIM115
     except OSError as exc:
-        raise CliError(f"{path}: {exc.strerror or exc}") from exc
-    with raw, _decoded(raw, path) as stream:
+        reason = os.strerror(exc.errno) if exc.errno is not None else "cannot open input"
+        raise CliError(f"{_input_label(path)}: {reason}") from None
+    with raw, _decoded(raw, _input_label(path)) as stream:
         yield stream
 
 
