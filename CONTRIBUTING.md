@@ -19,3 +19,21 @@ pip install -r requirements-dev.txt
 - One logical change per commit, imperative subject line.
 
 Open an issue first if the change is large or shifts the public API.
+
+## Compare with go-logfmt
+
+The ordinary test suite uses hand-written inputs and needs neither Go nor internet access.
+To compare decoded pairs against go-logfmt v0.6.1, install this package in a development
+environment and run the following from the repository root:
+
+```
+python scripts/check_go_logfmt.py .oracle-cache/go-logfmt --fetch
+python scripts/check_go_logfmt.py .oracle-cache/go-logfmt
+```
+
+The second command is offline. The script checks cached files against the pinned
+manifest and compares the ordered pairs in 14 default-decoder cases from the upstream
+test file. Eleven match exactly; in three, go-logfmt gives nil for an explicitly empty
+value and logfmtkv returns an empty string. The comparison flattens record boundaries
+and reads upstream expected results; it does not run Go or test encoder equivalence.
+Neither the cached source nor the comparison scripts ship in the distributions.

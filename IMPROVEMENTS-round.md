@@ -23,16 +23,12 @@ back. Gaps found while reading the code against the reference implementations:
 
 ## Ranked improvements
 
-1. **Exact quoting and escaping, both ways, pinned to go-logfmt.** The encoder quotes a
-   value exactly when go-logfmt does (any byte <= space, `=`, `"`, DEL, U+FFFD) and
-   escapes `\\ \" \n \r \t`, other control characters as `\u00XX`. The decoder reads
-   `\" \\ \/ \' \b \f \n \r \t \uXXXX` with UTF-16 surrogate pairs. Canonical output is
-   byte-for-byte what go-logfmt writes for the same pairs, except that the character
-   after U+FFFD is always escaped (go-logfmt copies it raw).
+1. **Quoting and escaping.** The writer leaves an isolated backslash unquoted, quotes
+   control characters and the text `null`, and checks the character following U+FFFD
+   for escaping. The reader decodes UTF-16 surrogate pairs in quoted values.
 
-2. **Strict mode matching go-logfmt.** `strict=True` rejects what go-logfmt rejects
-   (`=value`, `a==`, `k=b"ar`, quoted keys, unterminated or invalid quoted values,
-   keys carrying a replacement character) with the same messages and positions.
+2. **Strict mode.** `strict=True` rejects malformed keys and values and reports their
+   line and character column.
 
 3. **Honest errors with a column.** `LogfmtSyntaxError` carries `msg`, `pos` (1-based
    column), `lineno` and the offending `line`, formats like go-logfmt, and pickles.
@@ -78,10 +74,9 @@ back. Gaps found while reading the code against the reference implementations:
     order fields with `--select`, coerce types, choose the duplicate policy, validate a
     file strictly with `file:line:col` diagnostics. Errors go to stderr with exit 1.
 
-12. **Golden fixtures from real tools.** Test vectors taken from go-logfmt's decoder and
-    encoder tests, the Heroku logfmt article, Loki's logfmt parser docs, the logrus
-    README and Go's slog tests and docs, each with its source noted, asserted pair by
-    pair.
+12. **Interop fixtures.** This round originally included cases from other projects.
+    Version 0.2.1 replaced them with examples written for this repository. The opt-in
+    check in CONTRIBUTING documents the separate comparison with pinned decoder vectors.
 
 13. **Documentation.** Docstrings on every public name and a README guide covering the
     grammar, both modes, the choices made where tools disagree, and the CLI.

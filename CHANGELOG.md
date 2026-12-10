@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 - Streaming readers reject invalid options before consuming records; a non-text record
   reports its line number. Callers can round-trip syntax exceptions through pickle.
 - Encoding errors shorten long key names rather than printing an entire input field.
+- The repository includes an opt-in comparison against pinned go-logfmt decoder vectors.
 - The source archive includes the guide and changelog; test fixtures stay in the repository.
 
 ## [0.2.1]
@@ -25,8 +26,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- `strict=True` on every reader: accept and reject exactly what go-logfmt does, with its
-  messages and positions.
+- `strict=True` on every reader: reject malformed syntax with line and character column diagnostics.
 - `LogfmtSyntaxError` (with `msg`, `pos`, `lineno`, `line`), `LogfmtEncodeError` and their
   base `LogfmtError`, a `ValueError`.
 - `parse_pairs` and `Pair`: ordered pairs with repeated keys, telling a bare key (`None`)
@@ -40,14 +40,13 @@ All notable changes to this project are documented here. The format follows
 - `coerce`: lossless conversion of values into `int`, `float` and `bool` (a float only
   when it prints back as the same text).
 - The `logfmtkv` command: `to-json`, `from-json`, `fmt` and `check`.
-- Golden test vectors from go-logfmt, Heroku, Grafana Loki, logrus and Go's slog.
+- Added interop fixtures. Version 0.2.1 replaced them with hand-written examples.
 
 ### Changed
 
-- Output now matches go-logfmt byte for byte: a backslash alone no longer forces
+- A backslash alone no longer forces
   quoting, other control characters are written as `\u00XX` and the literal text
-  `null` is quoted. The one exception is the character after U+FFFD, which logfmtkv
-  always escapes.
+  `null` is quoted. The character after U+FFFD is also checked for escaping.
 - Unicode whitespace above U+0020 (such as U+00A0 or U+2028) no longer forces quoting,
   as in go-logfmt. Split records on `\n` only, not with `str.splitlines()`.
 - Invalid key characters are removed when writing instead of producing an unparseable

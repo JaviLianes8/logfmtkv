@@ -1,0 +1,15 @@
+{
+  "project": "go-logfmt/logfmt",
+  "tag": "v0.6.1",
+  "revision": "804e98fff868b206344991c57a8182172e5ba41e",
+  "license": "MIT",
+  "fetched": "2026-12-10",
+  "base_url": "https://raw.githubusercontent.com/go-logfmt/logfmt/804e98fff868b206344991c57a8182172e5ba41e/",
+  "files": {
+    "decode_test.go": [6916, "0bb0885343a889fbf2b86eb176dc0852bf049616bfb19eabafbdeebb2c67078e"],
+    "decode.go": [5624, "8996665a4f52b59361758cc6b23e45c81b144a1269f3fc97ac09dc24b0c9f02c"],
+    "encode.go": [7984, "370613e641dd9c0b528e8c059a647ebd52997455a00cb0f9706e42730cbe3f2a"],
+    "jsonstring.go": [5241, "47fafd410502e02561492129698bf9f8274d1b8eb36cee7659f6441101cd6eba"],
+    "LICENSE": [1077, "1b582013d963b973548e8a51b99fc2e8e1937855698c6a7b460886ac2e90017e"]
+  }
+}
