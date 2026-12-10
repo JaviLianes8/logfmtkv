@@ -30,6 +30,14 @@ _FILTER_HELP = "keep records where KEY equals VALUE, or where KEY is present (re
 _SELECT_HELP = "comma-separated keys to keep, written in this order"
 
 
+class _PlainFormatter(argparse.RawDescriptionHelpFormatter):
+    def _set_color(self, color: bool) -> None:
+        # Python 3.14 otherwise probes stdout, even while formatting an error.
+        setter = getattr(super(), "_set_color", None)
+        if setter is not None:
+            setter(False)
+
+
 class _Writer(Protocol):
     def write(self, text: str, /) -> object: ...
 
@@ -57,7 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="logfmtkv",
         description="Convert, filter, canonicalise and validate logfmt (key=value) lines.",
         epilog=_EPILOG,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+        formatter_class=_PlainFormatter,
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
@@ -86,7 +94,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _add(sub: argparse._SubParsersAction[_Parser], name: str, text: str) -> argparse.ArgumentParser:
-    command = sub.add_parser(name, help=text, description=text)
+    command = sub.add_parser(name, help=text, description=text, formatter_class=_PlainFormatter)
     command.add_argument("file", nargs="?", default="-", metavar="FILE", help="input file")
     return command
 

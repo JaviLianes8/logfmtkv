@@ -179,3 +179,13 @@ def test_read_failure_survives_buffered_stdout_flush_failure() -> None:
         os.close(write_fd)
     assert result.returncode == 1
     assert b"<stdin>:2:4" in result.stderr and b"Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize("args", [("--help",), ("--version",), ("to-json", "--help")])
+def test_closed_stdout_object_does_not_break_formatting(args: tuple[str, ...]) -> None:
+    prefix = "import io, sys; output = io.StringIO(); output.close(); sys.stdout = output; "
+    result = subprocess.run(
+        _command(*args, prefix=prefix), capture_output=True, env=_env(), timeout=15
+    )
+    assert (result.returncode, result.stdout) == (1, b"")
+    assert result.stderr.strip() == b"logfmtkv: cannot write to standard output"
