@@ -5,45 +5,48 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from typing import IO, Any, cast
 
 from ._cli_filters import CliError, Filter, matches, parse_filters, parse_keys, select, select_pairs
+from ._cli_io import diagnostic, output
 from ._codec import Duplicates, entries_to_dict, serialize_pairs
 from ._coerce import coerce
 from ._encode import encode_key
-from ._errors import LogfmtEncodeError, LogfmtSyntaxError
+from ._errors import LogfmtEncodeError, LogfmtSyntaxError, describe
 from ._scan import Entry, is_blank, scan
 
 
 def run(args: argparse.Namespace) -> int:
     """Dispatch to the chosen subcommand and return the exit status."""
-    out = _stdout()
     check = args.command == "check"
     filters = [] if check else parse_filters(args.where)
     keys = None if check else parse_keys(args.select)
+    if not check:
+        output(configure=True)
     with _open(args.file) as stream:
-        name = "<stdin>" if args.file == "-" else args.file
+        name = _input_label(args.file)
         lines = _numbered(stream)
         if check:
-            return _check(lines, name, out)
+            return _check(lines, name)
         if args.command == "from-json":
-            return _from_json(lines, name, out, filters, keys, args.strict)
+            return _from_json(lines, name, filters, keys, args.strict)
         for lineno, entries in _scanned(lines, name, args.strict):
             if not matches([(k, v) for k, v, _ in entries], filters):
                 continue
             if args.command == "fmt":
                 pairs = [(k, v) for k, v, _ in entries if args.strict or _writable(k)]
                 try:
-                    out.write(serialize_pairs(select_pairs(pairs, keys)) + "\n")
+                    output(serialize_pairs(select_pairs(pairs, keys)) + "\n")
                 except LogfmtEncodeError as exc:
                     raise CliError(f"{name}:{lineno}: {exc}") from exc
             else:
                 record = _to_record(entries, args.duplicates, name, lineno, args.coerce)
-                out.write(json.dumps(select(record, keys), ensure_ascii=False) + "\n")
-    out.flush()
+                output(json.dumps(select(record, keys), ensure_ascii=False) + "\n")
+    output(flush=True)
     return 0
 
 
@@ -67,7 +70,6 @@ def _to_record(
 def _from_json(
     lines: Iterator[tuple[int, str]],
     name: str,
-    out: IO[str],
     filters: list[Filter],
     keys: list[str] | None,
     strict: bool,
@@ -79,19 +81,21 @@ def _from_json(
             record = json.loads(line)
         except json.JSONDecodeError as exc:
             raise CliError(f"{name}:{lineno}:{exc.colno}: invalid JSON: {exc.msg}") from exc
+        except (ValueError, RecursionError):
+            raise CliError(f"{name}:{lineno}: JSON value exceeds parser limits") from None
         if not isinstance(record, dict):
             raise CliError(f"{name}:{lineno}: expected a JSON object per line")
         if not matches(list(record.items()), filters):
             continue
         try:
-            out.write(serialize_pairs(select(record, keys).items(), strict=strict) + "\n")
+            output(serialize_pairs(select(record, keys).items(), strict=strict) + "\n")
         except LogfmtEncodeError as exc:
             raise CliError(f"{name}:{lineno}: {exc}") from exc
-    out.flush()
+    output(flush=True)
     return 0
 
 
-def _check(lines: Iterator[tuple[int, str]], name: str, out: IO[str]) -> int:
+def _check(lines: Iterator[tuple[int, str]], name: str) -> int:
     records, failures = 0, 0
     for lineno, line in lines:
         if is_blank(line):
@@ -101,12 +105,12 @@ def _check(lines: Iterator[tuple[int, str]], name: str, out: IO[str]) -> int:
             scan(line, strict=True, lineno=lineno)
         except LogfmtSyntaxError as exc:
             failures += 1
-            print(f"{name}:{exc.lineno}:{exc.pos}: {exc.msg}", file=sys.stderr)
+            diagnostic(f"{name}:{exc.lineno}:{exc.pos}: {exc.msg}\n")
     if failures:
-        print(f"logfmtkv: {failures} of {records} records invalid", file=sys.stderr)
+        diagnostic(f"logfmtkv: {failures} of {records} records invalid\n")
         return 1
-    out.write(f"{name}: {records} records ok\n")
-    out.flush()
+    output(f"{name}: {records} records ok\n", configure=True)
+    output(flush=True)
     return 0
 
 
@@ -136,9 +140,17 @@ def _writable(key: str) -> bool:
     return True
 
 
+def _input_label(path: str) -> str:
+    if path == "-":
+        return "<stdin>"
+    return path if len(path) <= 240 and path.isprintable() else describe(path)
+
+
 @contextmanager
 def _open(path: str) -> Iterator[IO[str]]:
     if path == "-":
+        if sys.stdin is None:
+            raise CliError("standard input is unavailable")
         with _decoded(sys.stdin.buffer, "<stdin>") as stdin:
             yield stdin
         return
@@ -146,8 +158,9 @@ def _open(path: str) -> Iterator[IO[str]]:
         # Opened outside ``with`` so only the open itself maps OSError to CliError.
         raw = open(path, "rb")  # noqa: SIM115
     except OSError as exc:
-        raise CliError(f"{path}: {exc.strerror or exc}") from exc
-    with raw, _decoded(raw, path) as stream:
+        reason = os.strerror(exc.errno) if exc.errno is not None else "cannot open input"
+        raise CliError(f"{_input_label(path)}: {reason}") from None
+    with raw, _decoded(raw, _input_label(path)) as stream:
         yield stream
 
 
@@ -164,9 +177,3 @@ def _decoded(raw: IO[bytes], name: str) -> Iterator[IO[str]]:
     finally:
         with suppress(ValueError, OSError):
             stream.detach()
-
-
-def _stdout() -> IO[str]:
-    if isinstance(sys.stdout, io.TextIOWrapper):
-        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    return sys.stdout

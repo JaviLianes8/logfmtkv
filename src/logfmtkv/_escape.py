@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from ._errors import require_str
+
 _STRICT_ESCAPES = {
     '"': '"',
     "\\": "\\",
@@ -28,14 +30,21 @@ def quote_value(text: str) -> str:
     The rule is go-logfmt's: quote when the text contains a character at or below space,
     ``=``, ``"``, DEL or U+FFFD, and quote the literal text ``null`` so it is never read
     as a missing value. Inside quotes ``\\ " \\n \\r \\t`` get short escapes,
-    other control characters become ``\\u00XX`` and U+FFFD or a lone surrogate becomes
-    ``\\ufffd``. The empty string stays empty (``key=``).
+    other control characters and DEL become ``\\u00XX`` and U+FFFD or a lone surrogate
+    becomes ``\\ufffd``. The empty string stays empty (``key=``). The result is always a
+    plain ``str``.
+
+    Raises:
+        TypeError: ``text`` is not a ``str``.
 
     >>> quote_value("hello world")
     '"hello world"'
     >>> quote_value("C:\\\\tmp")
     'C:\\\\tmp'
+    >>> quote_value("null")
+    '"null"'
     """
+    text = str.__str__(require_str(text, "text"))
     if text != "null" and not _NEEDS_QUOTE.search(text):
         return text
     return '"' + _TO_ESCAPE.sub(_escape_char, text) + '"'

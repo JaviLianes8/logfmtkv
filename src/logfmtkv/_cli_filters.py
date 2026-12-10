@@ -41,7 +41,7 @@ def parse_filters(raw: list[str]) -> list[Filter]:
     for item in raw:
         key, sep, value = item.partition("=")
         if not key:
-            raise CliError(f"invalid --where {item!r}: expected KEY or KEY=VALUE")
+            raise CliError("invalid --where: expected KEY or KEY=VALUE")
         result.append((key, value if sep else None))
     return result
 

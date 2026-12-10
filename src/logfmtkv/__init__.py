@@ -2,7 +2,7 @@
 
 Read lines with :func:`parse`, :func:`parse_pairs`, :func:`parse_multi` or stream them
 with :func:`iter_records` and :func:`iter_pairs`; write them with :func:`serialize` and
-:func:`serialize_pairs`. Every reader takes ``strict=True`` to behave like go-logfmt.
+:func:`serialize_pairs`. Every reader takes ``strict=True`` to reject malformed logfmt.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from ._errors import LogfmtEncodeError, LogfmtError, LogfmtSyntaxError
 from ._escape import quote_value
 from ._stream import iter_pairs, iter_records
 
-__version__ = "0.2.1"
+__version__ = "1.0.0"
 
 __all__ = [
     "Duplicates",

@@ -176,4 +176,4 @@ def test_help_and_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert "examples:" in out and "logfmtkv to-json app.log" in out
     with pytest.raises(SystemExit):
         main(["--version"])
-    assert capsys.readouterr().out.startswith("logfmtkv 0.2.1")
+    assert capsys.readouterr().out.startswith("logfmtkv 1.0.0")
